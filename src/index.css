@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #020810;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.font-display-serif {
+  font-family: "Cinzel", Georgia, serif;
+}
+
+.font-editorial-italic {
+  font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+.font-luxury-sans {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}

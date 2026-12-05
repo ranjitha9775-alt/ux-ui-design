@@ -1,0 +1,6 @@
+{
+  "name": "Celestial Glass Orb — 3D Luxury Scene",
+  "description": "Real-time 3D animated scene featuring a rotating transparent glass orb, spinning golden core, orbital golden and purple rings, floating glass bubbles, flowing energy waves, and volumetric lighting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
