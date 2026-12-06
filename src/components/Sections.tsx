@@ -966,7 +966,7 @@ export function CartSection({
                     </button>
                   </div>
 
-                  <span className="w-20 text-right text-sm font-luxury-sans font-medium text-slate-100 tabular-nums">
+                  <span className="min-w-[6.5rem] text-right text-sm font-luxury-sans font-medium text-slate-100 tabular-nums whitespace-nowrap">
                     {formatPrice(item.product.price * item.quantity)}
                   </span>
 

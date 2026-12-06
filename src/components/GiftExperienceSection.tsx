@@ -114,7 +114,7 @@ function getRewardCopy(percent: number): { headline: string; body: string } {
 function formatExpiryDate(iso: string): string {
   const parsed = Date.parse(iso);
   if (!Number.isFinite(parsed)) return 'Limited Promotional Campaign';
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat('en-IN', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -204,6 +204,8 @@ function CelebrationConfetti({ active }: { active: boolean }) {
 interface ScratchSurfaceCanvasProps {
   config: CardStyleConfig;
   revealed: boolean;
+  disabled?: boolean;
+  onBeforeScratch?: () => void;
   onScratchProgress: (pct: number) => void;
   onScratchComplete: () => void;
 }
@@ -211,15 +213,20 @@ interface ScratchSurfaceCanvasProps {
 function ScratchSurfaceCanvas({
   config,
   revealed,
+  disabled = false,
+  onBeforeScratch,
   onScratchProgress,
   onScratchComplete,
 }: ScratchSurfaceCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
+  const lastPointRef = useRef<{ x: number; y: number } | null>(null);
   const completedRef = useRef(revealed);
   const strokeCountRef = useRef(0);
+  const onBeforeScratchRef = useRef(onBeforeScratch);
   const onProgressRef = useRef(onScratchProgress);
   const onCompleteRef = useRef(onScratchComplete);
+  onBeforeScratchRef.current = onBeforeScratch;
   onProgressRef.current = onScratchProgress;
   onCompleteRef.current = onScratchComplete;
 
@@ -237,12 +244,20 @@ function ScratchSurfaceCanvas({
     const h = 210;
     canvas.width = w;
     canvas.height = h;
+    strokeCountRef.current = 0;
+    lastPointRef.current = null;
+
+    if (revealed) {
+      ctx.clearRect(0, 0, w, h);
+      return;
+    }
 
     // Paint rich brushed metallic foil matching card palette
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, config.foilStart);
     grad.addColorStop(0.45, config.foilMid);
     grad.addColorStop(1, config.foilEnd);
+    ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
@@ -269,22 +284,38 @@ function ScratchSurfaceCanvas({
     ctx.font = '500 11px "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = 'rgba(7, 17, 34, 0.78)';
     ctx.fillText('DRAG MOUSE OR FINGER', w / 2, h / 2 + 18);
-  }, [config]);
+  }, [config.id, config.foilStart, config.foilMid, config.foilEnd]);
 
   const computeClearedRatio = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    const imgData = ctx.getImageData(0, 0, w, h).data;
+    // Measure inside the main scratchable region (excluding outer 16px frame)
+    const padX = 16;
+    const padY = 14;
+    const sampleW = Math.max(1, w - padX * 2);
+    const sampleH = Math.max(1, h - padY * 2);
+    const imgData = ctx.getImageData(padX, padY, sampleW, sampleH).data;
     let cleared = 0;
     let total = 0;
-    // Sample every 4th pixel for crisp speed
     for (let i = 3; i < imgData.length; i += 16) {
       total++;
-      if (imgData[i] < 40) cleared++;
+      if (imgData[i] < 60) cleared++;
     }
     return total > 0 ? cleared / total : 0;
   };
 
-  const scratchAt = (clientX: number, clientY: number) => {
+  const evaluateProgress = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
     if (completedRef.current) return;
+    const ratio = computeClearedRatio(ctx, canvas.width, canvas.height);
+    const pct = Math.min(100, Math.round(ratio * 100));
+    onProgressRef.current(pct);
+    if (ratio >= 0.45 && !completedRef.current) {
+      completedRef.current = true;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      onCompleteRef.current();
+    }
+  };
+
+  const scratchAt = (clientX: number, clientY: number, isStart = false) => {
+    if (completedRef.current || disabled) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -297,10 +328,22 @@ function ScratchSurfaceCanvas({
 
     ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
-    const radius = 26;
-    const eraseGrad = ctx.createRadialGradient(x, y, radius * 0.35, x, y, radius);
+    const radius = 28;
+
+    if (!isStart && lastPointRef.current) {
+      ctx.strokeStyle = 'rgba(0,0,0,1)';
+      ctx.lineWidth = radius * 1.95;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(lastPointRef.current.x, lastPointRef.current.y);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+
+    const eraseGrad = ctx.createRadialGradient(x, y, radius * 0.4, x, y, radius);
     eraseGrad.addColorStop(0, 'rgba(0,0,0,1)');
-    eraseGrad.addColorStop(0.75, 'rgba(0,0,0,0.92)');
+    eraseGrad.addColorStop(0.78, 'rgba(0,0,0,0.96)');
     eraseGrad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = eraseGrad;
     ctx.beginPath();
@@ -308,43 +351,61 @@ function ScratchSurfaceCanvas({
     ctx.fill();
     ctx.restore();
 
+    lastPointRef.current = { x, y };
     strokeCountRef.current++;
-    if (strokeCountRef.current % 3 === 0) {
-      const ratio = computeClearedRatio(ctx, canvas.width, canvas.height);
-      const pct = Math.min(100, Math.round(ratio * 100));
-      onProgressRef.current(pct);
-      if (ratio >= 0.6 && !completedRef.current) {
-        completedRef.current = true;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        onCompleteRef.current();
-      }
+    if (strokeCountRef.current % 2 === 0) {
+      evaluateProgress(ctx, canvas);
+    }
+  };
+
+  const finishStroke = () => {
+    if (!drawingRef.current) return;
+    drawingRef.current = false;
+    lastPointRef.current = null;
+    const canvas = canvasRef.current;
+    if (!canvas || completedRef.current) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (ctx) {
+      evaluateProgress(ctx, canvas);
     }
   };
 
   return (
     <canvas
       ref={canvasRef}
+      style={{ touchAction: 'none' }}
       onPointerDown={(e) => {
-        if (completedRef.current) return;
+        if (completedRef.current || disabled) return;
+        e.preventDefault();
+        onBeforeScratchRef.current?.();
         drawingRef.current = true;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        scratchAt(e.clientX, e.clientY);
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore environments where synthetic pointer capture is unsupported
+        }
+        scratchAt(e.clientX, e.clientY, true);
       }}
       onPointerMove={(e) => {
-        if (!drawingRef.current || completedRef.current) return;
-        scratchAt(e.clientX, e.clientY);
+        if (!drawingRef.current || completedRef.current || disabled) return;
+        e.preventDefault();
+        scratchAt(e.clientX, e.clientY, false);
       }}
       onPointerUp={(e) => {
-        drawingRef.current = false;
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
+        finishStroke();
+        try {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }
+        } catch {
+          // Ignore release failures
         }
       }}
       onPointerCancel={() => {
-        drawingRef.current = false;
+        finishStroke();
       }}
-      className={`absolute inset-0 w-full h-full touch-none cursor-crosshair transition-opacity duration-500 ${
-        revealed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      className={`absolute inset-0 z-10 w-full h-full touch-none select-none cursor-crosshair transition-opacity duration-500 ${
+        revealed ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
       }`}
       aria-label={`Metallic scratch surface for ${config.label} card`}
     />
@@ -367,6 +428,8 @@ export function GiftExperienceSection({
 }: GiftExperienceSectionProps) {
   const boxMountRef = useRef<HTMLDivElement | null>(null);
   const boxHandleRef = useRef<MountedMysteryGiftBox | null>(null);
+  const openTimerRef = useRef<number | null>(null);
+  const pickPromiseRef = useRef<Promise<void> | null>(null);
 
   const [boxOpening, setBoxOpening] = useState(false);
   const [boxOpened, setBoxOpened] = useState(Boolean(selection));
@@ -375,7 +438,7 @@ export function GiftExperienceSection({
   const [confettiBurst, setConfettiBurst] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
 
-  // If existing claimed card loads from server after refresh, open straight to cards
+  // If existing claimed card loads from server/storage after refresh, open straight to cards
   useEffect(() => {
     if (selection) {
       setBoxOpened(true);
@@ -384,6 +447,14 @@ export function GiftExperienceSection({
       }
     }
   }, [selection]);
+
+  useEffect(() => {
+    return () => {
+      if (openTimerRef.current !== null) {
+        window.clearTimeout(openTimerRef.current);
+      }
+    };
+  }, []);
 
   // Mount 3D Mystery Gift Box while in Gift Box stage
   useEffect(() => {
@@ -411,23 +482,34 @@ export function GiftExperienceSection({
   const handleOpenGiftClick = () => {
     if (boxOpening || boxOpened) return;
     setBoxOpening(true);
-    boxHandleRef.current?.triggerOpen();
+    if (!boxHandleRef.current || boxContextLost) {
+      openTimerRef.current = window.setTimeout(() => setBoxOpened(true), 450);
+      return;
+    }
+    boxHandleRef.current.triggerOpen();
+    // Safety net ensures box always transitions even if WebGL pauses mid-opening
+    openTimerRef.current = window.setTimeout(() => {
+      setBoxOpened(true);
+    }, 3200);
   };
 
-  const handleCardPick = async (cardId: GiftCardId) => {
-    if (selection || actionBusy || campaignExpired) return;
+  const handleCardPick = (cardId: GiftCardId) => {
+    if (selection || pickPromiseRef.current || campaignExpired) return;
     setActionBusy(true);
-    try {
-      await onSelectCard(cardId);
-      setScratchPct(0);
-    } finally {
+    const task = onSelectCard(cardId).finally(() => {
+      pickPromiseRef.current = null;
       setActionBusy(false);
-    }
+    });
+    pickPromiseRef.current = task;
+    return task;
   };
 
   const handleScratchComplete = async () => {
     setScratchPct(100);
     setConfettiBurst(true);
+    if (pickPromiseRef.current) {
+      await pickPromiseRef.current;
+    }
     await onRevealCard();
   };
 
@@ -539,8 +621,8 @@ export function GiftExperienceSection({
             {selection
               ? selection.revealed
                 ? 'Your single promotional reward is unlocked and bound to your session.'
-                : 'Scratch at least 60% of your selected metallic foil card using your mouse or finger.'
-              : 'Choose your lucky card and scratch to reveal your surprise!'}
+                : 'Scratch at least 45% of your selected metallic foil card using your mouse or finger.'
+              : 'Choose or scratch any lucky card directly to reveal your surprise!'}
           </p>
 
           {campaignExpired && (
@@ -597,22 +679,9 @@ export function GiftExperienceSection({
                     )}
                   </div>
 
-                  {/* Interactive Scratch Zone or Mystery Sealed Face */}
+                  {/* Interactive Scratch Zone or Locked Card Face */}
                   <div className="relative w-full aspect-[320/210] bg-[#030a14] border border-white/15 overflow-hidden flex flex-col items-center justify-center p-4 text-center">
-                    {!selection ? (
-                      <>
-                        <Sparkles
-                          className="w-7 h-7 mb-2"
-                          style={{ color: card.accentHex }}
-                        />
-                        <p className="font-display-serif text-sm uppercase tracking-[0.14em] text-slate-100">
-                          {card.subtitle}
-                        </p>
-                        <p className="mt-1 font-luxury-sans text-[11px] text-slate-400">
-                          Mystery discount sealed inside
-                        </p>
-                      </>
-                    ) : isLockedOther ? (
+                    {isLockedOther ? (
                       <>
                         <Lock className="w-6 h-6 text-slate-500 mb-2" />
                         <p className="font-luxury-sans text-xs uppercase tracking-[0.14em] text-slate-400">
@@ -620,7 +689,7 @@ export function GiftExperienceSection({
                         </p>
                       </>
                     ) : (
-                      /* Selected Card: Underlying Authoritative Server Reward + Foil Canvas */
+                      /* Unselected or Active Card: Render foil immediately so dragging right away locks & scratches */
                       <>
                         <div className="flex flex-col items-center justify-center px-3">
                           <p
@@ -630,7 +699,7 @@ export function GiftExperienceSection({
                             Unexpected Reward
                           </p>
                           <p className="font-display-serif text-3xl sm:text-4xl font-bold text-white tabular-nums">
-                            {selection.discountPercent}% OFF
+                            {isSelected && selection ? `${selection.discountPercent}% OFF` : 'MYSTERY'}
                           </p>
                           <p className="mt-1 font-luxury-sans text-[11px] text-slate-300">
                             Storewide Collector Savings
@@ -640,6 +709,12 @@ export function GiftExperienceSection({
                         <ScratchSurfaceCanvas
                           config={card}
                           revealed={isRevealed}
+                          disabled={campaignExpired}
+                          onBeforeScratch={() => {
+                            if (!selection) {
+                              void handleCardPick(card.id);
+                            }
+                          }}
                           onScratchProgress={setScratchPct}
                           onScratchComplete={handleScratchComplete}
                         />
@@ -653,7 +728,7 @@ export function GiftExperienceSection({
                       <button
                         type="button"
                         disabled={actionBusy || campaignExpired}
-                        onClick={() => handleCardPick(card.id)}
+                        onClick={() => void handleCardPick(card.id)}
                         className="w-full min-h-[42px] py-2.5 px-4 text-xs font-luxury-sans font-medium tracking-[0.16em] uppercase bg-[#081a30] hover:bg-[#102d52] border border-white/25 hover:border-cyan-300/60 text-white cursor-pointer transition-colors disabled:opacity-50"
                       >
                         Choose Card {card.roman}
@@ -665,7 +740,7 @@ export function GiftExperienceSection({
                     ) : !isRevealed ? (
                       <div className="flex items-center justify-between gap-3 text-xs font-luxury-sans">
                         <span className="text-slate-300">
-                          Scratch foil to uncover ({scratchPct}% / 60%)
+                          Scratch foil to uncover ({scratchPct}% / 45%)
                         </span>
                         <span className="tabular-nums font-medium" style={{ color: card.accentHex }}>
                           Active

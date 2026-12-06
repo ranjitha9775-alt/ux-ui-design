@@ -63,22 +63,22 @@ export interface CartItem {
 
 export const PRODUCTS: Product[] = [
   {
-    id: 'invisible-umbrella',
-    name: 'Invisible Umbrella',
-    subtitle: 'Transparent Optical Canopy & Spun Brass Frame',
-    category: 'Glass & Crystal',
-    material: 'Hand-Blown Optical Quartz & Brushed Brass',
-    dimensions: '280 × 64 × 64 mm (Closed)',
-    weight: '0.68 kg',
-    price: 440,
-    image: '/src/assets/images/product_invisible_umbrella_1796418054607.jpg',
+    id: 'nacre-seashell',
+    name: 'Nacre Pearl Seashell',
+    subtitle: 'Iridescent Porcelain Shell & Luminous Pearl',
+    category: 'Collector Editions',
+    material: 'Glazed Nacre Porcelain & Freshwater Pearl',
+    dimensions: '145 × 130 × 105 mm',
+    weight: '0.95 kg',
+    price: 2499,
+    image: '/src/assets/images/product_nacre_seashell_1796417461159.jpg',
     description:
-      'An ethereal clear optical-glass canopy supported by slender brushed champagne-brass ribs—keeping light unobstructed while making storm clouds feel distinctly sculptural.',
+      'Delicately scalloped iridescent porcelain shell cradling a softly glowing golden-cream pearl inside—designed to open gently and calm any room.',
     tag: 'Interactive 3D',
     isGiftFeatured: true,
-    interactionProp: 'invisible-umbrella',
+    interactionProp: 'seashell',
     assistantMessage:
-      'Open the full-screen 3D studio to watch the Invisible Umbrella canopy expand into pure optical glass.',
+      'Look closely—there is a glowing pearl inside! Open the full-screen 3D Seashell experience to reveal it.',
   },
   {
     id: 'pocket-sunset',
@@ -88,7 +88,7 @@ export const PRODUCTS: Product[] = [
     material: 'Turned C360 Brass & Amber-Tinted Crystal',
     dimensions: '78 × 78 × 32 mm',
     weight: '0.36 kg',
-    price: 560,
+    price: 2799,
     image: '/src/assets/images/product_pocket_sunset_1796418055334.jpg',
     description:
       'A pocket-sized brushed brass chronicle housing a permanently calibrated 6:14 PM amber-rose horizon—engineered so dusk arrives strictly on your schedule.',
@@ -106,7 +106,7 @@ export const PRODUCTS: Product[] = [
     material: 'Anodized Aluminum, Brass & Optical Resin',
     dimensions: '165 × 165 × 42 mm',
     weight: '1.25 kg',
-    price: 390,
+    price: 1899,
     image: '/src/assets/images/product_portable_puddle_1796418056427.jpg',
     description:
       'Carry serene post-rain reflections into arid rooms: a knurled obsidian and brushed gold basin sealed over tranquil cyan-silver ripples.',
@@ -124,7 +124,7 @@ export const PRODUCTS: Product[] = [
     material: 'Japanese Woven Silk & Brushed Brass',
     dimensions: '260 × 58 × 58 mm (Folded)',
     weight: '0.42 kg',
-    price: 380,
+    price: 1699,
     image: '/src/assets/images/product_solstice_umbrella_1796417459645.jpg',
     description:
       'A pocket-sized ceremonial parasol crafted from tightly woven obsidian silk and knurled champagne brass ribs—effortlessly theatrical even under clear studio ceilings.',
@@ -142,7 +142,7 @@ export const PRODUCTS: Product[] = [
     material: 'Heavy Borosilicate Glass & Solid Brass',
     dimensions: '92 × 92 × 235 mm',
     weight: '0.78 kg',
-    price: 260,
+    price: 1299,
     image: '/src/assets/images/product_lumen_bottle_1796417460204.jpg',
     description:
       'Fluted optical-grade crystal carafe crowned with a precision-turned brushed gold cap, engineered to cast tranquil cyan water caustics across any table.',
@@ -159,7 +159,7 @@ export const PRODUCTS: Product[] = [
     material: 'Full-Grain Matte Calfskin & Brushed Brass',
     dimensions: '185 × 145 × 80 mm',
     weight: '0.54 kg',
-    price: 740,
+    price: 2999,
     image: '/src/assets/images/product_nocturne_bag_1796417460666.jpg',
     description:
       'Architectural miniature handbag sculpted from structured obsidian calfskin with a solid bevelled champagne-gold clasp—perfectly sized to carry nothing urgent.',
@@ -170,22 +170,22 @@ export const PRODUCTS: Product[] = [
       'Chic choice! Let me guide you into the Nocturne Bag’s 360° 3D showcase to test the brass clasp.',
   },
   {
-    id: 'nacre-seashell',
-    name: 'Nacre Pearl Seashell',
-    subtitle: 'Iridescent Porcelain Shell & Luminous Pearl',
-    category: 'Collector Editions',
-    material: 'Glazed Nacre Porcelain & Freshwater Pearl',
-    dimensions: '145 × 130 × 105 mm',
-    weight: '0.95 kg',
-    price: 520,
-    image: '/src/assets/images/product_nacre_seashell_1796417461159.jpg',
+    id: 'invisible-umbrella',
+    name: 'Invisible Umbrella',
+    subtitle: 'Transparent Optical Canopy & Spun Brass Frame',
+    category: 'Glass & Crystal',
+    material: 'Hand-Blown Optical Quartz & Brushed Brass',
+    dimensions: '280 × 64 × 64 mm (Closed)',
+    weight: '0.68 kg',
+    price: 2199,
+    image: '/src/assets/images/product_invisible_umbrella_1796418054607.jpg',
     description:
-      'Delicately scalloped iridescent porcelain shell cradling a softly glowing golden-cream pearl inside—designed to open gently and calm any room.',
+      'An ethereal clear optical-glass canopy supported by slender brushed champagne-brass ribs—keeping light unobstructed while making storm clouds feel distinctly sculptural.',
     tag: 'Interactive 3D',
     isGiftFeatured: true,
-    interactionProp: 'seashell',
+    interactionProp: 'invisible-umbrella',
     assistantMessage:
-      'Look closely—there is a glowing pearl inside! Open the full-screen 3D Seashell experience to reveal it.',
+      'Open the full-screen 3D studio to watch the Invisible Umbrella canopy expand into pure optical glass.',
   },
 ];
 
@@ -237,9 +237,9 @@ export const INITIAL_REVIEWS: SocialReview[] = [
 ];
 
 export function formatPrice(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
     maximumFractionDigits: 0,
   }).format(amount);
 }

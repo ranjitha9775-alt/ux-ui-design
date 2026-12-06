@@ -98,19 +98,19 @@ export function ProductCard({
             )}
           </div>
 
-          <div className="flex items-baseline justify-between gap-3">
+          <div>
             <button
               type="button"
               onClick={() => onInspect(product)}
-              className="text-left cursor-pointer group/title"
+              className="text-left cursor-pointer group/title block w-full"
             >
               <h3 className="font-display-serif text-base sm:text-lg font-semibold text-slate-100 group-hover/title:text-cyan-200 transition-colors tracking-wide">
                 {product.name}
               </h3>
             </button>
-            <span className="font-luxury-sans text-sm sm:text-base font-medium text-[#edd5a5] tabular-nums shrink-0">
+            <p className="mt-1 font-luxury-sans text-base sm:text-lg font-semibold text-[#edd5a5] tabular-nums">
               {formatPrice(product.price)}
-            </span>
+            </p>
           </div>
 
           <p className="mt-1.5 text-xs sm:text-sm font-luxury-sans text-slate-400 leading-relaxed line-clamp-2">

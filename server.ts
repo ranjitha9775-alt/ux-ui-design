@@ -134,7 +134,7 @@ const MEMBERSHIP_TIERS: Array<{
     tagline: 'Curated Horizon Patron',
     benefits: [
       'Everything in Bronze Star',
-      'Unlock $25 Credit & early drops on limited editions',
+      'Unlock ₹500 Credit & early drops on limited editions',
       'Priority review queue for verified social posts',
     ],
   },
@@ -169,7 +169,7 @@ const MEMBERSHIP_TIERS: Array<{
 const REWARD_CATALOG = [
   {
     id: 'credit-25',
-    title: '$25 Atelier Credit Pass',
+    title: '₹500 Atelier Credit Pass',
     description: 'Redeemable voucher toward any unexpected object in the gallery.',
     cost: 100,
     minTier: 'bronze' as TierId,
@@ -307,15 +307,15 @@ const CARD_REWARDS: Record<CardId, number> = {
   'royal-purple': 25,
 };
 
-// Authoritative catalog prices for checkout validation
+// Authoritative catalog prices (INR) for checkout validation
 const CATALOG_PRICES: Record<string, number> = {
-  'invisible-umbrella': 440,
-  'pocket-sunset': 560,
-  'portable-puddle': 390,
-  'solstice-umbrella': 380,
-  'lumen-bottle': 260,
-  'nocturne-bag': 740,
-  'nacre-seashell': 520,
+  'nacre-seashell': 2499,
+  'pocket-sunset': 2799,
+  'portable-puddle': 1899,
+  'solstice-umbrella': 1699,
+  'lumen-bottle': 1299,
+  'nocturne-bag': 2999,
+  'invisible-umbrella': 2199,
 };
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');

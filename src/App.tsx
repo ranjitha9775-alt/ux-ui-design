@@ -31,6 +31,13 @@ import {
   type SectionId,
   type SocialReview,
 } from './data/catalog';
+import {
+  applyLocalGiftOffer,
+  getLocalGiftSelection,
+  isJsonResponse,
+  revealLocalGiftCard,
+  selectLocalGiftCard,
+} from './data/giftFallbackStore';
 import { mountLuxuryOrbScene, type MountedScene } from './scene/createScene';
 
 export default function App() {
@@ -107,17 +114,28 @@ export default function App() {
   useEffect(() => {
     let active = true;
     fetch('/api/gift/status', { credentials: 'include' })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok && isJsonResponse(res) ? res.json() : null))
       .then((data) => {
-        if (!active || !data) return;
-        setGiftExpiresAt(data.expiresAt ?? '2026-12-31T23:59:59.000Z');
-        setGiftExpired(Boolean(data.expired));
-        if (data.selection) {
-          setGiftSelection(data.selection);
+        if (!active) return;
+        if (data) {
+          setGiftExpiresAt(data.expiresAt ?? '2026-12-31T23:59:59.000Z');
+          setGiftExpired(Boolean(data.expired));
+          if (data.selection) {
+            setGiftSelection(data.selection);
+            return;
+          }
+        }
+        const localSaved = getLocalGiftSelection();
+        if (localSaved) {
+          setGiftSelection(localSaved);
         }
       })
       .catch(() => {
-        // Keep clean defaults if backend offline
+        if (!active) return;
+        const localSaved = getLocalGiftSelection();
+        if (localSaved) {
+          setGiftSelection(localSaved);
+        }
       })
       .finally(() => {
         if (active) setGiftLoading(false);
@@ -188,63 +206,100 @@ export default function App() {
 
   const handleSelectGiftCard = async (cardId: GiftCardId) => {
     setGiftError(null);
-    const res = await fetch('/api/gift/select', {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-      body: JSON.stringify({ cardId }),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      if (data?.selection) setGiftSelection(data.selection);
-      setGiftError(data?.error ?? 'Only one card can be selected per campaign.');
-      return;
+    try {
+      const res = await fetch('/api/gift/select', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({ cardId }),
+      });
+      if (isJsonResponse(res)) {
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          if (data?.selection) setGiftSelection(data.selection);
+          setGiftError(data?.error ?? 'Only one card can be selected per campaign.');
+          return;
+        }
+        if (data?.selection) {
+          setGiftSelection(data.selection);
+          return;
+        }
+      }
+    } catch {
+      // Static deploy / offline fallback handled below
     }
-    if (data?.selection) {
-      setGiftSelection(data.selection);
+
+    const local = selectLocalGiftCard(cardId);
+    setGiftSelection(local.selection);
+    if (local.conflict) {
+      setGiftError('Only one lucky card may be selected per promotional campaign.');
     }
   };
 
   const handleRevealGiftCard = async () => {
     setGiftError(null);
-    const res = await fetch('/api/gift/reveal', {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      setGiftError(data?.error ?? 'Unable to verify reveal.');
-      return;
+    try {
+      const res = await fetch('/api/gift/reveal', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      });
+      if (isJsonResponse(res)) {
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          setGiftError(data?.error ?? 'Unable to verify reveal.');
+          return;
+        }
+        if (data?.selection) {
+          setGiftSelection(data.selection);
+          return;
+        }
+      }
+    } catch {
+      // Static deploy / offline fallback handled below
     }
-    if (data?.selection) {
-      setGiftSelection(data.selection);
+
+    const revealed = revealLocalGiftCard(giftSelection);
+    if (revealed) {
+      setGiftSelection(revealed);
     }
   };
 
   const handleApplyGiftOffer = async () => {
     setGiftError(null);
-    const res = await fetch('/api/gift/apply', {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      setGiftError(data?.error ?? 'Unable to apply offer.');
-      return;
+    try {
+      const res = await fetch('/api/gift/apply', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      });
+      if (isJsonResponse(res)) {
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          setGiftError(data?.error ?? 'Unable to apply offer.');
+          return;
+        }
+        if (data?.selection) {
+          setGiftSelection(data.selection);
+          return;
+        }
+      }
+    } catch {
+      // Static deploy / offline fallback handled below
     }
-    if (data?.selection) {
-      setGiftSelection(data.selection);
+
+    const applied = applyLocalGiftOffer(giftSelection);
+    if (applied) {
+      setGiftSelection(applied);
     }
   };
 
